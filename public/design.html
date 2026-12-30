@@ -1,0 +1,729 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shot-pardy: Couples Protocol</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Michroma&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0A0F1C; --panel:#121A2B; --text:#E6EDF7; --a:#6FE6F2; --b:#F59AC2;
+    --line:rgba(230,237,247,.12); --muted:rgba(230,237,247,.62); --faint:rgba(230,237,247,.05);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{background:var(--bg);color:var(--text);font-family:'Space Grotesk',system-ui,sans-serif;line-height:1.5;min-height:100%}
+  body{
+    background-image:
+      linear-gradient(var(--faint) 1px,transparent 1px),
+      linear-gradient(90deg,var(--faint) 1px,transparent 1px);
+    background-size:48px 48px;
+    background-position:center top;
+  }
+  button,input{font:inherit;color:inherit}
+  .disp{font-family:'Michroma',sans-serif;text-transform:uppercase;letter-spacing:.08em}
+  .label{font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:var(--muted);font-weight:500}
+  .wrap{max-width:1080px;margin:0 auto;padding:20px 16px 48px;display:flex;flex-direction:column;gap:24px}
+
+  .panel{position:relative;background:rgba(18,26,43,.86);border:1px solid var(--line);border-radius:4px;padding:24px;backdrop-filter:blur(6px);animation:rise .5s cubic-bezier(.2,.7,.2,1) both}
+  .panel::before,.panel::after{content:"";position:absolute;width:14px;height:14px;border:1px solid var(--pc,var(--a));pointer-events:none}
+  .panel::before{top:-1px;left:-1px;border-right:0;border-bottom:0}
+  .panel::after{bottom:-1px;right:-1px;border-left:0;border-top:0}
+  @keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:12px 20px;border-radius:2px;border:1px solid var(--pc,var(--a));background:transparent;color:var(--pc,var(--a));cursor:pointer;font-weight:600;letter-spacing:.06em;text-transform:uppercase;font-size:13px;transition:background .2s,color .2s,box-shadow .2s}
+  .btn:hover,.btn:focus-visible{background:var(--pc,var(--a));color:var(--bg);box-shadow:0 0 24px color-mix(in srgb,var(--pc,var(--a)) 40%,transparent);outline:none}
+  .btn.solid{background:var(--pc,var(--a));color:var(--bg)}
+  .btn.ghost{border-color:var(--line);color:var(--muted)}
+  .btn.ghost:hover,.btn.ghost:focus-visible{background:var(--faint);color:var(--text);box-shadow:none}
+  .btn.sm{padding:6px 12px;font-size:11px}
+  .row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+  .stack{display:flex;flex-direction:column;gap:20px}
+
+  .field{display:flex;flex-direction:column;gap:6px}
+  .field label{font-size:14px;color:var(--text)}
+  .input{width:100%;background:rgba(10,15,28,.7);border:1px solid var(--line);border-radius:2px;padding:12px 14px;font-size:16px;transition:border-color .2s,box-shadow .2s}
+  .input:focus{outline:none;border-color:var(--pc,var(--a));box-shadow:0 0 0 3px color-mix(in srgb,var(--pc,var(--a)) 18%,transparent)}
+  .input.err{border-color:var(--b)}
+  .err-msg{color:var(--b);font-size:14px}
+
+  .hud{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:16px}
+  .brand{display:flex;flex-direction:column;gap:2px}
+  .brand .disp{font-size:16px}
+  .players{display:flex;gap:12px;flex-wrap:wrap}
+  .pl{display:flex;flex-direction:column;min-width:150px;padding:10px 14px;border:1px solid var(--line);border-left:2px solid var(--pc);border-radius:2px;background:rgba(18,26,43,.7);transition:box-shadow .3s}
+  .pl.on{box-shadow:0 0 0 1px var(--pc),0 0 28px color-mix(in srgb,var(--pc) 25%,transparent)}
+  .pl .pn{font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--pc);font-weight:600}
+  .pl .ps{font-family:'Michroma',sans-serif;font-size:22px;font-variant-numeric:tabular-nums}
+  .pl .pm{font-size:12px;color:var(--muted)}
+
+  .turn{font-size:15px;color:var(--muted)}
+  .turn b{color:var(--pc);font-weight:600}
+  .board-scroll{overflow-x:auto;padding-bottom:4px}
+  .board{display:grid;grid-template-columns:repeat(var(--cols),minmax(112px,1fr));gap:10px;min-width:calc(var(--cols) * 122px)}
+  .cat{padding:14px 10px;border-bottom:1px solid var(--a);display:flex;flex-direction:column;gap:4px;text-align:center;justify-content:flex-end;min-height:88px}
+  .cat .disp{font-size:11px;line-height:1.5;word-break:break-word}
+  .cat .label{font-size:10px}
+  .tile{position:relative;aspect-ratio:16/10;border:1px solid var(--line);background:rgba(18,26,43,.8);border-radius:2px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;transition:border-color .2s,transform .2s,box-shadow .2s;animation:rise .5s both;animation-delay:var(--d)}
+  .tile .v{font-family:'Michroma',sans-serif;font-size:20px;color:var(--a)}
+  .tile .s{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted)}
+  .tile:hover,.tile:focus-visible{border-color:var(--a);transform:translateY(-2px);box-shadow:0 0 24px rgba(111,230,242,.18);outline:none}
+  .tile[disabled]{cursor:default;opacity:.25;transform:none;box-shadow:none;border-style:dashed}
+  .tile[disabled] .v{color:var(--muted)}
+
+  .clue{display:flex;flex-direction:column;gap:20px;max-width:760px;width:100%;margin:0 auto}
+  .clue-head{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:baseline}
+  .q{font-size:clamp(22px,3.6vw,32px);line-height:1.3;font-weight:600;text-wrap:balance;word-break:break-word}
+  .who{font-size:13px;letter-spacing:.18em;text-transform:uppercase;color:var(--pc);font-weight:600}
+  .split{display:grid;grid-template-columns:1fr;gap:12px}
+  @media(min-width:640px){.split{grid-template-columns:1fr 1fr}}
+  .cell{border:1px solid var(--line);border-radius:2px;padding:16px;display:flex;flex-direction:column;gap:6px;min-height:96px}
+  .cell .big{font-size:20px;font-weight:600;word-break:break-word}
+  .cell.reveal{border-color:var(--pc);animation:scan .7s ease-out both}
+  @keyframes scan{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+  .judge{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .judge .btn{padding:14px 8px;flex-direction:column;gap:2px}
+  .judge small{font-size:11px;opacity:.8;text-transform:none;letter-spacing:0;font-weight:400}
+  .outcome{font-size:18px;font-weight:600}
+  .outcome.n{color:var(--a)} .outcome.c{color:var(--text)} .outcome.m{color:var(--b)}
+  .story{border-top:1px solid var(--line);padding-top:16px;display:flex;flex-direction:column;gap:10px}
+  .story p{font-size:17px}
+  .banner{padding:12px 16px;border:1px solid var(--pc);color:var(--pc);border-radius:2px;font-weight:600;text-align:center}
+  .overclock .disp{font-size:clamp(28px,6vw,52px);color:var(--b);text-shadow:0 0 30px rgba(245,154,194,.4)}
+
+  .sec{display:flex;flex-direction:column;gap:14px;padding-top:20px;border-top:1px solid var(--line)}
+  .sec:first-of-type{border-top:0;padding-top:0}
+  .sec-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+  .sec-h .disp{font-size:12px;color:var(--pc)}
+  .qa{display:flex;flex-direction:column;gap:10px;padding:14px;border:1px solid var(--line);border-radius:2px;background:rgba(10,15,28,.35)}
+  .qa-h{display:flex;justify-content:space-between;align-items:center;gap:8px}
+
+  .hero{display:flex;flex-direction:column;gap:16px;padding:32px 0 8px}
+  .hero h1{font-size:clamp(30px,7vw,64px);line-height:1.15}
+  .hero h1 span{color:var(--b)}
+  .hero p{max-width:560px;color:var(--muted);font-size:17px}
+  .names{display:grid;grid-template-columns:1fr;gap:16px}
+  @media(min-width:640px){.names{grid-template-columns:1fr 1fr}}
+
+  .modes{display:grid;grid-template-columns:1fr;gap:12px}
+  @media(min-width:640px){.modes{grid-template-columns:1fr 1fr}}
+  .mode{text-align:left;display:flex;flex-direction:column;gap:8px;padding:20px;border:1px solid var(--line);border-radius:2px;background:rgba(10,15,28,.5);cursor:pointer;transition:border-color .2s,box-shadow .2s}
+  .mode h3{font-size:16px;color:var(--pc)}
+  .mode p{font-size:14px;color:var(--muted)}
+  .mode .tick{font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:var(--muted)}
+  .mode:hover,.mode:focus-visible{border-color:var(--pc);outline:none}
+  .mode[aria-checked="true"]{border-color:var(--pc);box-shadow:0 0 0 1px var(--pc),0 0 28px color-mix(in srgb,var(--pc) 20%,transparent)}
+  .mode[aria-checked="true"] .tick{color:var(--pc)}
+  .sizes{display:flex;gap:8px;flex-wrap:wrap}
+  .size{padding:10px 14px;border:1px solid var(--line);border-radius:2px;background:transparent;cursor:pointer;display:flex;flex-direction:column;gap:2px;text-align:left;min-width:130px}
+  .size b{font-size:14px}
+  .size span{font-size:12px;color:var(--muted)}
+  .size[aria-checked="true"]{border-color:var(--b);box-shadow:0 0 0 1px var(--b)}
+  .size:focus-visible{outline:2px solid var(--b);outline-offset:2px}
+  .cats{display:grid;grid-template-columns:1fr;gap:10px}
+  @media(min-width:640px){.cats{grid-template-columns:repeat(3,1fr)}}
+
+  .center{min-height:70vh;display:flex;align-items:center;justify-content:center}
+  .handoff{text-align:center;display:flex;flex-direction:column;gap:18px;align-items:center;max-width:520px}
+  .handoff .disp{font-size:clamp(24px,5vw,40px);color:var(--pc)}
+
+  .stats{display:grid;grid-template-columns:1fr;gap:12px}
+  @media(min-width:640px){.stats{grid-template-columns:1fr 1fr}}
+  .meter{height:4px;background:var(--line);border-radius:2px;overflow:hidden}
+  .meter i{display:block;height:100%;background:var(--pc)}
+  .intel{display:flex;flex-direction:column;gap:8px;list-style:none}
+  .intel li{display:flex;flex-direction:column;gap:2px;padding:10px 0;border-bottom:1px solid var(--line)}
+  .intel li span{font-size:14px;color:var(--muted)}
+  .intel li b{font-weight:600;word-break:break-word}
+  input[type=range]{width:100%;accent-color:var(--pc)}
+  .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
+
+  /* Shot on you overlay */
+  .fx{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(10,15,28,.9);backdrop-filter:blur(10px);cursor:pointer;animation:fxIn .2s ease-out both;overflow:hidden;outline:none}
+  .fx.out{animation:fxOut .28s ease-in both}
+  .fx::before{content:"";position:absolute;left:0;right:0;top:0;height:2px;background:var(--b);box-shadow:0 0 24px 4px rgba(245,154,194,.6);animation:sweep 1.4s ease-in-out infinite}
+  .fx::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(245,154,194,.05) 0 1px,transparent 1px 4px);pointer-events:none}
+  .fx-box{position:relative;display:flex;flex-direction:column;align-items:center;gap:18px;text-align:center;padding:40px 32px;max-width:640px;width:100%}
+  .fx-box::before,.fx-box::after{content:"";position:absolute;width:28px;height:28px;border:2px solid var(--b)}
+  .fx-box::before{top:0;left:0;border-right:0;border-bottom:0;animation:bracket .45s .1s cubic-bezier(.2,1.4,.4,1) both}
+  .fx-box::after{bottom:0;right:0;border-left:0;border-top:0;animation:bracket .45s .1s cubic-bezier(.2,1.4,.4,1) both}
+  .fx-t{font-family:'Michroma',sans-serif;text-transform:uppercase;letter-spacing:.06em;line-height:1.05;font-size:clamp(40px,11vw,104px);color:var(--b);text-shadow:0 0 40px rgba(245,154,194,.55);animation:slam .55s .15s cubic-bezier(.2,1.5,.4,1) both,jit 2.4s .8s steps(1) infinite}
+  .fx-n{font-size:clamp(18px,3vw,24px);font-weight:600;animation:rise .4s .45s both}
+  .fx-n b{color:var(--b)}
+  .fx .label{animation:rise .4s .6s both}
+  .fx svg{width:64px;height:84px;animation:rise .4s both}
+  .fx .liq{fill:var(--b);opacity:.85;animation:pour 1s .3s cubic-bezier(.3,.8,.3,1) both}
+  .fx.safe .fx-t{color:var(--a);text-shadow:0 0 40px rgba(111,230,242,.5)}
+  @keyframes fxIn{from{opacity:0}to{opacity:1}}
+  @keyframes fxOut{to{opacity:0;transform:scale(1.04)}}
+  @keyframes sweep{0%{top:0}50%{top:calc(100% - 2px)}100%{top:0}}
+  @keyframes slam{from{opacity:0;transform:scale(2.2);filter:blur(8px)}to{opacity:1;transform:none;filter:none}}
+  @keyframes bracket{from{opacity:0;transform:scale(1.6)}to{opacity:1;transform:none}}
+  @keyframes pour{from{transform:translateY(60px)}to{transform:translateY(0)}}
+  @keyframes jit{0%,92%,100%{transform:none}94%{transform:translate(-3px,1px)}96%{transform:translate(3px,-1px)}}
+
+  @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="live" class="sr-only" aria-live="assertive"></div>
+<script>
+const VALS={3:[200,600,1000],4:[200,400,700,1000],5:[200,400,600,800,1000]};
+const SHOTS={3:[1,2,3],4:[1,2,2,3],5:[1,1,2,2,3]};
+const SIZES={
+  quick:{cols:3,rows:3,label:'Quick',d:'9 questions each'},
+  standard:{cols:4,rows:4,label:'Standard',d:'16 questions each'},
+  full:{cols:6,rows:5,label:'Full grid',d:'30 questions each'}
+};
+const CAT_DEFAULTS=['Origin Story','Taste Profile','Us, Archived','Inner Circuit','Future Protocol','Simulation'];
+const FOLLOW=[
+  "{n}, tell the full story behind that answer.",
+  "{n}, why did you pick this question for {p}?",
+  "{n}, what answer were you expecting from {p}?",
+  "{n}, how long has this been true about you?",
+  "{n}, give {p} one extra detail they didn't know.",
+  "{n}, who else in your life would get this right?"
+];
+const POOL=[
+  {title:'Origin Story',tag:'Before us',qs:[
+    {s:"What TV show did you never miss as a kid?",o:"What TV show did {n} never miss as a kid?",f:"{n}, who did you watch it with, and where did you sit?"},
+    {s:"What did you want to be when you grew up (around age 8)?",o:"What did {n} want to be when they grew up, around age 8?",f:"{n}, what made you change course, or did you?"},
+    {s:"What was the first concert you ever went to?",o:"What was the first concert {n} ever went to?",f:"{n}, describe the best or most embarrassing moment from that night."},
+    {s:"What was your childhood nickname?",o:"What was {n}'s childhood nickname?",f:"{n}, who gave you that name, and why?"},
+    {s:"Which trend did you fully commit to that you now regret?",o:"Which trend did {n} fully commit to and now regret?",f:"{n}, describe the peak of that era in one sentence."},
+    {s:"What was your favorite subject in school?",o:"What was {n}'s favorite subject in school?",f:"{n}, which teacher made it click for you?"},
+    {s:"What was your first job?",o:"What was {n}'s first job?",f:"{n}, what's the worst part you still remember?"},
+    {s:"What were you most afraid of as a kid?",o:"What was {n} most afraid of as a kid?",f:"{n}, are you still a little afraid of it?"},
+    {s:"Who was your first celebrity crush?",o:"Who was {n}'s first celebrity crush?",f:"{n}, rate how embarrassing that is now, 1 to 10."},
+    {s:"What's the most trouble you got into as a teenager?",o:"What's the most trouble {n} got into as a teenager?",f:"{n}, did your parents ever find out?"}
+  ]},
+  {title:'Taste Profile',tag:'Favorites',qs:[
+    {s:"What's your ultimate comfort meal?",o:"What's {n}'s ultimate comfort meal?",f:"{n}, when was the last time you really needed it?"},
+    {s:"What's your go-to karaoke song?",o:"What's {n}'s go-to karaoke song?",f:"{n}, perform the first line. Right now."},
+    {s:"What movie could you rewatch forever?",o:"What movie could {n} rewatch forever?",f:"{n}, act out your favorite scene in 10 seconds."},
+    {s:"What's your exact coffee-shop order?",o:"What's {n}'s exact coffee-shop order?",f:"{n}, defend that order in one sentence."},
+    {s:"What snack would you never admit to buying in bulk?",o:"What snack would {n} never admit to buying in bulk?",f:"{n}, how many are in the house right now?"},
+    {s:"What song instantly hypes you up?",o:"What song instantly hypes {n} up?",f:"{n}, when do you play it most?"},
+    {s:"What's your go-to pizza order?",o:"What's {n}'s go-to pizza order?",f:"{n}, which topping is a hard no?"},
+    {s:"What's your guilty-pleasure TV show?",o:"What's {n}'s guilty-pleasure TV show?",f:"{n}, how many seasons deep are you?"},
+    {s:"What's your drink of choice at a bar?",o:"What's {n}'s drink of choice at a bar?",f:"{n}, what's the story behind that order?"},
+    {s:"What's your favorite season?",o:"What's {n}'s favorite season?",f:"{n}, describe the perfect day in that season."}
+  ]},
+  {title:'Us, Archived',tag:'Our story',qs:[
+    {s:"What's the first thing you noticed about {p}?",o:"What's the first thing {n} noticed about {p}?",f:"{n}, what were you thinking in that exact moment?"},
+    {s:"When did you know you were really into {p}?",o:"When did {n} know they were really into {p}?",f:"{n}, did you tell anyone right away? Who?"},
+    {s:"What's your favorite date you've been on with {p}?",o:"What's {n}'s favorite date you've been on together?",f:"{n}, what tiny detail made it the best?"},
+    {s:"What's {p}'s most attractive habit?",o:"What does {n} think is {p}'s most attractive habit?",f:"{n}, when did you first notice it?"},
+    {s:"Which inside joke with {p} makes you laugh hardest?",o:"Which inside joke makes {n} laugh the hardest?",f:"{n}, tell the origin story of that joke."},
+    {s:"Before you really knew {p}, what did you assume they were like?",o:"Before really knowing {p}, what did {n} assume they were like?",f:"{n}, what were you most wrong about?"},
+    {s:"Where did you and {p} have your first kiss?",o:"Where does {n} say your first kiss happened?",f:"{n}, who made the first move?"},
+    {s:"What's the first gift {p} ever gave you?",o:"What's the first gift {n} ever got from {p}?",f:"{n}, do you still have it?"},
+    {s:"What's the silliest argument you and {p} have had?",o:"What's the silliest argument {n} remembers you two having?",f:"{n}, who was actually right?"},
+    {s:"What song reminds you of {p}?",o:"What song reminds {n} of {p}?",f:"{n}, sing or play 10 seconds of it right now."}
+  ]},
+  {title:'Inner Circuit',tag:'Deep cuts',qs:[
+    {s:"What makes you feel most loved: words, touch, gifts, quality time, or acts of service?",o:"What makes {n} feel most loved: words, touch, gifts, quality time, or acts of service?",f:"{n}, name one specific thing {p} could do this week."},
+    {s:"What do you crave when you're stressed?",o:"What does {n} crave when they're stressed?",f:"{n}, what's the best way {p} can help in that moment?"},
+    {s:"What's your biggest pet peeve?",o:"What's {n}'s biggest pet peeve?",f:"{n}, rate it 1 to 10 on the annoyance scale."},
+    {s:"What's something you're quietly proud of this year?",o:"What's something {n} is quietly proud of this year?",f:"{n}, tell {p} why it mattered to you."},
+    {s:"How do you recharge after a long week?",o:"How does {n} recharge after a long week?",f:"{n}, describe the perfect version of that."},
+    {s:"What compliment have you never forgotten?",o:"What compliment has {n} never forgotten?",f:"{n}, who said it, and when?"},
+    {s:"What's one thing that instantly makes your day better?",o:"What instantly makes {n}'s day better?",f:"{n}, when did that last happen?"},
+    {s:"What's a small fear you rarely talk about?",o:"What's a small fear {n} rarely talks about?",f:"{n}, where do you think it comes from?"},
+    {s:"When do you feel most confident?",o:"When does {n} feel most confident?",f:"{n}, how can {p} remind you of that more often?"},
+    {s:"What's the best advice you've ever gotten?",o:"What's the best advice {n} has ever gotten?",f:"{n}, who gave it to you?"}
+  ]},
+  {title:'Future Protocol',tag:'What is next',qs:[
+    {s:"If you could live anywhere, where would it be?",o:"If {n} could live anywhere, where would it be?",f:"{n}, what does a normal Tuesday look like there?"},
+    {s:"What's the #1 trip on your bucket list?",o:"What's the #1 trip on {n}'s bucket list?",f:"{n}, what's the first thing you'd do when you land?"},
+    {s:"What would you do for work if money didn't matter?",o:"What would {n} do for work if money didn't matter?",f:"{n}, what's one small step toward it you could take?"},
+    {s:"What pet should you and {p} get?",o:"What pet does {n} think you two should get?",f:"{n}, name it right now."},
+    {s:"What skill do you want to learn in the next few years?",o:"What skill does {n} want to learn in the next few years?",f:"{n}, could {p} learn it with you?"},
+    {s:"What's one thing you want to do with {p} before next year ends?",o:"What's one thing {n} wants to do together before next year ends?",f:"{n}, pick a month for it. It's official now."},
+    {s:"What would your dream house have that most houses don't?",o:"What would {n}'s dream house have that most houses don't?",f:"{n}, walk {p} through it room by room."},
+    {s:"If you won the lottery, what's the first thing you'd buy?",o:"If {n} won the lottery, what's the first thing they'd buy?",f:"{n}, what would you buy {p}?"},
+    {s:"Where do you see yourself in five years?",o:"Where does {n} see themselves in five years?",f:"{n}, where is {p} in that picture?"},
+    {s:"What tradition do you want to start with {p}?",o:"What tradition does {n} want to start together?",f:"{n}, when does it start?"}
+  ]},
+  {title:'Simulation',tag:'Hypotheticals',qs:[
+    {s:"If you could only eat one cuisine forever, which one?",o:"If {n} could only eat one cuisine forever, which one?",f:"{n}, what's the first dish you'd order?"},
+    {s:"Which superpower would you pick?",o:"Which superpower would {n} pick?",f:"{n}, what's the first thing you'd use it for?"},
+    {s:"If you were famous, what would you be famous for?",o:"If {n} were famous, what would they be famous for?",f:"{n}, give your acceptance speech in one line."},
+    {s:"Zombie apocalypse starts tonight. What's your weapon of choice?",o:"Zombie apocalypse starts tonight. What's {n}'s weapon of choice?",f:"{n}, would {p} survive the first week?"},
+    {s:"What decade would you time-travel to and live in?",o:"What decade would {n} time-travel to and live in?",f:"{n}, what would you be wearing?"},
+    {s:"You get a free day with zero responsibilities. How do you spend it?",o:"How would {n} spend a free day with zero responsibilities?",f:"{n}, is {p} invited, or is this solo?"},
+    {s:"Which fictional character are you most like?",o:"Which fictional character is {n} most like?",f:"{n}, which character is {p}?"},
+    {s:"If you could instantly master any instrument, which one?",o:"If {n} could instantly master any instrument, which one?",f:"{n}, air-play it for five seconds."},
+    {s:"What would your reality show be called?",o:"What would {n}'s reality show be called?",f:"{n}, pitch the first episode."},
+    {s:"Dinner with anyone, dead or alive. Who?",o:"Who would {n} have dinner with, dead or alive?",f:"{n}, what's your first question for them?"}
+  ]}
+];
+const IDEAS=POOL.flatMap(c=>c.qs.map(q=>q.o));
+
+const $app=document.getElementById('app'), $live=document.getElementById('live');
+let S;
+
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const nm=i=>S.names[i]||`Player ${i+1}`;
+const fill=(t,owner)=>t.replace(/\{n\}/g,nm(owner)).replace(/\{p\}/g,nm(1-owner));
+const pc=i=>`--pc:var(--${i?'b':'a'})`;
+const rate=i=>{const s=S.stats[i],t=s.n+s.c+s.m;return t?Math.round((s.n+s.c*.5)/t*100):null};
+const shotTxt=n=>`${n} ${n===1?'shot':'shots'}`;
+const rows=()=>S.board[0].qs.length;
+const val=ri=>VALS[rows()][ri];
+const shots=ri=>SHOTS[rows()][ri];
+const TOTAL=()=>S.board.length*rows();
+const parseK=k=>k.split('-').map(Number);
+const announce=t=>{$live.textContent='';setTimeout(()=>{$live.textContent=t},30)};
+const story=(t,o)=>{const s=fill(t.replace(/^\{n\},\s*/,''),o);return s.charAt(0).toUpperCase()+s.slice(1)};
+
+function qText(k,o){
+  if(S.mode==='custom') return S.cq[o][k];
+  const [ci,ri]=parseK(k);return fill(S.board[ci].qs[ri].o,o);
+}
+function followText(k,o){
+  const [ci,ri]=parseK(k);
+  const t=S.mode==='custom'?FOLLOW[(ci*5+ri*3+o)%FOLLOW.length]:S.board[ci].qs[ri].f;
+  return story(t,o);
+}
+
+function fresh(names,keep={}){
+  return {phase:'setup',mode:keep.mode||'intel',size:keep.size||'quick',cats:keep.cats||[...CAT_DEFAULTS],
+    names:names||['',''],scores:[0,0],sips:[0,0],stats:[{n:0,c:0,m:0},{n:0,c:0,m:0}],
+    board:[],answers:[{},{}],cq:[{},{}],custom:[{q:'',a:''},{q:'',a:''}],used:{},don:[],
+    picker:Math.round(Math.random()),clue:null,learned:[],final:null,handoff:null,errors:null};
+}
+function setupBoard(){
+  if(S.mode==='intel'){
+    S.board=POOL.map(c=>({title:c.title,tag:c.tag,qs:shuffle(c.qs).slice(0,5)}));
+  } else {
+    const {cols,rows:r}=SIZES[S.size];
+    S.board=S.cats.slice(0,cols).map((t,i)=>({title:t||CAT_DEFAULTS[i],tag:'Custom',qs:Array.from({length:r},()=>({}))}));
+  }
+  const keys=[];S.board.forEach((c,ci)=>{for(let r=1;r<c.qs.length;r++)keys.push(`${ci}-${r}`)});
+  S.don=shuffle(keys).slice(0,TOTAL()>=20?3:2);
+}
+
+/* ---------- shot overlay ---------- */
+const GLASS=`<svg viewBox="0 0 60 80" aria-hidden="true">
+  <defs><clipPath id="glassClip"><path d="M11 9 H49 L44 72 H16 Z"/></clipPath></defs>
+  <g clip-path="url(#glassClip)"><rect class="liq" x="0" y="26" width="60" height="60"/></g>
+  <path d="M8 6 H52 L46 75 H14 Z" fill="none" stroke="#E6EDF7" stroke-width="2.5" stroke-linejoin="round"/>
+</svg>`;
+function shotFx(lines,title,sub){
+  document.querySelectorAll('.fx').forEach(e=>e.remove());
+  const el=document.createElement('div');
+  el.className='fx';el.tabIndex=-1;el.setAttribute('role','dialog');el.setAttribute('aria-label',title);
+  el.innerHTML=`<div class="fx-box">
+    <span class="label" style="color:var(--b)">${esc(sub)}</span>
+    ${GLASS}
+    <h2 class="fx-t">${title.split(' ').length>2?esc(title).replace(/ (\S+ \S+)$/,'<br>$1'):esc(title).replace(' ','<br>')}</h2>
+    <p class="fx-n">${lines.map(l=>`${esc(l.name)} &middot; <b>${shotTxt(l.n)}</b>`).join('<br>')}</p>
+    <span class="label">Drink up &middot; tap to continue</span>
+  </div>`;
+  document.body.appendChild(el);el.focus();
+  announce(`${title}. ${lines.map(l=>`${l.name}, ${shotTxt(l.n)}`).join('. ')}.`);
+  let done=false;
+  const close=()=>{if(done)return;done=true;clearTimeout(t);el.classList.add('out');
+    setTimeout(()=>{el.remove();const f=$app.querySelector('.btn.solid');if(f)f.focus()},260)};
+  const t=setTimeout(close,2800);
+  el.addEventListener('click',close);
+  el.addEventListener('keydown',e=>{if(['Enter',' ','Escape'].includes(e.key)){e.preventDefault();close()}});
+}
+
+/* ---------- views ---------- */
+function vHud(active){
+  return `<header class="hud">
+    <div class="brand"><span class="disp">Shot-pardy</span><span class="label">${S.mode==='custom'?'Custom board':'Intel mode'}</span></div>
+    <div class="players">${[0,1].map(i=>{const r=rate(i);return `
+      <div class="pl ${active===i?'on':''}" style="${pc(i)}">
+        <span class="pn">${esc(nm(i))}</span>
+        <span class="ps">${S.scores[i]}</span>
+        <span class="pm">Sync ${r===null?'--':r+'%'} &middot; ${shotTxt(S.sips[i])}</span>
+      </div>`}).join('')}</div>
+  </header>`;
+}
+
+function vSetup(){
+  const custom=S.mode==='custom',sz=SIZES[S.size];
+  const modes=[
+    {v:'intel',k:'Mode A',t:'Intel file',p:'Each of you answers 30 built-in questions about yourself. A random board is built from your answers. Fresh questions every rematch.'},
+    {v:'custom',k:'Mode B',t:'Build your own',p:'Write your own questions and answers about yourself, name your own categories, and pick the board size. Your board, your rules.'}
+  ];
+  return `<main class="wrap">
+    <section class="hero">
+      <span class="label">Two players &middot; one device &middot; zero secrets left</span>
+      <h1 class="disp">How well do you <span>really</span> know each other?</h1>
+      <p>Guess your partner&apos;s answers, get judged by your partner, and take a shot every time you miss.</p>
+    </section>
+    <section class="panel stack" aria-labelledby="mode-h">
+      <h2 id="mode-h" class="label">Select game mode</h2>
+      <div class="modes" role="radiogroup" aria-labelledby="mode-h">
+        ${modes.map((m,i)=>`<button class="mode" role="radio" aria-checked="${S.mode===m.v}" data-action="mode" data-v="${m.v}" style="${pc(i)}">
+          <span class="tick">${S.mode===m.v?'Selected':m.k}</span><h3 class="disp">${m.t}</h3><p>${m.p}</p></button>`).join('')}
+      </div>
+      ${custom?`
+      <div class="stack" style="border-top:1px solid var(--line);padding-top:20px;--pc:var(--b)">
+        <div class="field"><span class="label" id="size-h">Board size</span>
+          <div class="sizes" role="radiogroup" aria-labelledby="size-h">
+            ${Object.entries(SIZES).map(([k,s])=>`<button class="size" role="radio" aria-checked="${S.size===k}" data-action="size" data-v="${k}"><b>${s.label} &middot; ${s.cols}&times;${s.rows}</b><span>${s.d}</span></button>`).join('')}
+          </div></div>
+        <div class="field"><span class="label">Name your categories</span>
+          <div class="cats">${S.cats.slice(0,sz.cols).map((c,i)=>`<div class="field">
+            <label for="cat${i}" class="sr-only">Category ${i+1}</label>
+            <input class="input" id="cat${i}" data-cat="${i}" maxlength="24" autocomplete="off" value="${esc(c)}" placeholder="${esc(CAT_DEFAULTS[i])}"></div>`).join('')}
+          </div></div>
+      </div>`:''}
+    </section>
+    <section class="panel" aria-labelledby="names-h">
+      <div class="stack">
+        <h2 id="names-h" class="label">Identify players</h2>
+        <div class="names">
+          ${[0,1].map(i=>`<div class="field" style="${pc(i)}">
+            <label for="name${i}">Player ${i+1}</label>
+            <input class="input ${S.errors?.includes('name'+i)?'err':''}" id="name${i}" maxlength="20" autocomplete="off" value="${esc(S.names[i])}" placeholder="${i?'His name':'Your name'}">
+          </div>`).join('')}
+        </div>
+        ${S.errors?'<p class="err-msg" role="alert">Enter both names to begin.</p>':''}
+        <div class="row"><button class="btn solid" data-action="start">Initialize game</button>
+        <span class="label">Nailed = full points &middot; Close = half &middot; Missed = shots</span></div>
+      </div>
+    </section>
+  </main>`;
+}
+
+function vHandoff(){
+  const h=S.handoff,i=h.to;
+  const n=S.mode==='custom'?SIZES[S.size].cols*SIZES[S.size].rows:30;
+  const msg=h.next==='intake'
+    ?`Hand the device to <b>${esc(nm(i))}</b>. ${esc(nm(1-i))}, look away. ${S.mode==='custom'?`You&apos;ll write ${n} questions about yourself, plus a secret final question.`:`You&apos;ll answer ${n} questions about yourself, plus a secret final question.`}`
+    :`Both files are sealed. <b>${esc(nm(S.picker))}</b> was randomly selected to pick first.`;
+  return `<main class="wrap center"><div class="panel handoff" style="${pc(i)}">
+    <span class="label">${h.next==='intake'?'Secure handoff':'Files locked'}</span>
+    <h1 class="disp">${h.next==='intake'?esc(nm(i))+', you&apos;re up':'Grid online'}</h1>
+    <p style="color:var(--muted)">${msg}</p>
+    <button class="btn solid" data-action="handoff">${h.next==='intake'?`I&apos;m ${esc(nm(i))}, open my file`:'Enter the grid'}</button>
+  </div></main>`;
+}
+
+function vIntake(){
+  const p=S.handoff.to, err=S.errors||[], custom=S.mode==='custom';
+  const tiles=custom
+    ?(c,ci)=>c.qs.map((_,ri)=>{const k=`${ci}-${ri}`;return `<div class="qa">
+        <div class="qa-h"><span class="label">${val(ri)} pts &middot; ${shotTxt(shots(ri))}</span>
+          <button type="button" class="btn ghost sm" data-action="idea" data-k="${k}">Need an idea</button></div>
+        <div class="field"><label for="cq${k}">Question for ${esc(nm(1-p))}</label>
+          <input class="input ${err.includes('cq'+k)?'err':''}" id="cq${k}" data-cq="${k}" maxlength="120" autocomplete="off" placeholder="e.g. What's my comfort movie?" value="${esc(S.cq[p][k]||'')}"></div>
+        <div class="field"><label for="q${k}">Your answer</label>
+          <input class="input ${err.includes(k)?'err':''}" id="q${k}" data-key="${k}" maxlength="80" autocomplete="off" value="${esc(S.answers[p][k]||'')}"></div>
+      </div>`}).join('')
+    :(c,ci)=>c.qs.map((q,ri)=>{const k=`${ci}-${ri}`;return `<div class="field">
+        <label for="q${k}">${esc(fill(q.s,p))}</label>
+        <input class="input ${err.includes(k)?'err':''}" id="q${k}" data-key="${k}" maxlength="80" autocomplete="off" value="${esc(S.answers[p][k]||'')}">
+      </div>`}).join('');
+  return `<main class="wrap" style="${pc(p)};max-width:760px">
+    <header class="hud">
+      <div class="brand"><span class="disp" style="color:var(--pc)">${esc(nm(p))}&apos;s ${custom?'question bank':'intel file'}</span>
+      <span class="label">${custom?'Questions about you &middot; harder ones are worth more':'Answer honestly &middot; short answers judge best'}</span></div>
+      <span class="label">${esc(nm(1-p))}: no peeking</span>
+    </header>
+    <div class="panel" style="${pc(p)};display:flex;flex-direction:column;gap:24px">
+      ${S.board.map((c,ci)=>`<section class="sec" aria-labelledby="sec${ci}">
+        <div class="sec-h"><h2 class="disp" id="sec${ci}">${esc(c.title)}</h2><span class="label">${esc(c.tag)}</span></div>
+        ${tiles(c,ci)}
+      </section>`).join('')}
+      <section class="sec" aria-labelledby="secF">
+        <div class="sec-h"><h2 class="disp" id="secF">Final transmission</h2><span class="label">Your secret question</span></div>
+        <p style="color:var(--muted);font-size:14px">Write a question about yourself that ${esc(nm(1-p))} should know, but might not. It will be the final, high-stakes clue.</p>
+        <div class="field"><label for="secq">Your question</label>
+          <input class="input ${err.includes('secq')?'err':''}" id="secq" maxlength="120" autocomplete="off" placeholder="e.g. What was the name of my first stuffed animal?" value="${esc(S.custom[p].q)}"></div>
+        <div class="field"><label for="seca">The answer</label>
+          <input class="input ${err.includes('seca')?'err':''}" id="seca" maxlength="80" autocomplete="off" value="${esc(S.custom[p].a)}"></div>
+      </section>
+      ${err.length?`<p class="err-msg" role="alert">${err.length} field${err.length>1?'s':''} still blank. They&apos;re outlined in pink.</p>`:''}
+      <button class="btn solid" data-action="seal">Seal my file</button>
+    </div>
+  </main>`;
+}
+
+function vBoard(){
+  let cells=S.board.map(c=>`<div class="cat"><span class="disp">${esc(c.title)}</span><span class="label">${esc(c.tag)}</span></div>`).join('');
+  for(let r=0;r<rows();r++) S.board.forEach((c,ci)=>{const k=`${ci}-${r}`,u=S.used[k];
+    cells+=`<button class="tile" style="--d:${(r*S.board.length+ci)*25}ms" data-action="pick" data-k="${k}" ${u?'disabled':''} aria-label="${esc(c.title)} for ${val(r)}${u?', used':''}">
+      <span class="v">${val(r)}</span><span class="s">${shotTxt(shots(r))}</span></button>`});
+  const left=TOTAL()-Object.keys(S.used).length, dnLeft=S.don.filter(k=>!S.used[k]).length;
+  return `<main class="wrap">${vHud(S.picker)}
+    <div class="row" style="justify-content:space-between">
+      <p class="turn" style="${pc(S.picker)}"><b>${esc(nm(S.picker))}</b>, pick a tile. You guess first.</p>
+      <span class="label">${left} tiles left &middot; ${dnLeft} double or nothing hidden</span>
+    </div>
+    <div class="board-scroll"><div class="board" style="--cols:${S.board.length}">${cells}</div></div>
+  </main>`;
+}
+
+function clueStakes(k,g){
+  const ri=parseK(k.c)[1],v=val(ri),s=shots(ri);
+  return k.bet[g]==='double'?{n:v*2,c:0,loss:v,sips:s*2,dbl:true}:{n:v,c:v/2,loss:0,sips:s,dbl:false};
+}
+const finalStakes=(f,g)=>({n:f.wagers[g],c:0,loss:f.wagers[g],sips:2,dbl:false});
+
+function outcomeLine(g,res){
+  if(!res) return '';
+  const t=res.kind==='n'?(res.dbl?'Doubled it':'Nailed it'):res.kind==='c'?(res.dbl?'Close, but nothing':'Close enough'):(res.dbl?'Busted':'Missed');
+  const d=res.kind==='m'
+    ?`${esc(nm(g))} ${res.loss?`loses ${res.loss} and `:''}takes ${shotTxt(res.sips)}.`
+    :res.pts?`${esc(nm(g))} +${res.pts}`:`${esc(nm(g))} gets nothing`;
+  return `<p class="outcome ${res.kind}">${t}<span style="font-weight:400;color:var(--muted)"> &middot; ${d}</span></p>`;
+}
+
+function vGuessStep(g,question,answer,k,finalMode,st){
+  const o=1-g;
+  const info=finalMode?'Wager '+st.n:`${st.dbl?'<span style="color:var(--b)">Double or nothing</span> &middot; ':''}${st.n} pts &middot; ${shotTxt(st.sips)} on a miss`;
+  if(k.stage==='guess') return `
+    <div class="panel clue" style="${pc(g)}">
+      <div class="clue-head"><span class="who">${esc(nm(g))} is guessing</span><span class="label">${info}</span></div>
+      <p class="q">${esc(question)}</p>
+      <div class="field"><label for="guess">Lock in your guess <span style="color:var(--muted)">(or say it out loud)</span></label>
+        <input class="input" id="guess" data-enter="reveal" maxlength="80" autocomplete="off"></div>
+      <div class="row"><button class="btn solid" data-action="reveal">Reveal ${esc(nm(o))}&apos;s answer</button></div>
+    </div>`;
+  return `
+    <div class="panel clue" style="${pc(g)}">
+      <div class="clue-head"><span class="who">${esc(nm(g))} guessed</span><span class="label">${finalMode?'Final transmission':esc(S.board[parseK(k.c)[0]].title)}</span></div>
+      <p class="q" style="font-size:20px;color:var(--muted)">${esc(question)}</p>
+      <div class="split">
+        <div class="cell" style="${pc(g)}"><span class="label">${esc(nm(g))}&apos;s guess</span><span class="big">${k.guess[g]?esc(k.guess[g]):'<span style="color:var(--muted)">Said out loud</span>'}</span></div>
+        <div class="cell reveal" style="${pc(o)}"><span class="label">${esc(nm(o))}&apos;s real answer</span><span class="big">${esc(answer)}</span></div>
+      </div>
+      ${k.stage==='judge'?`
+        <p class="label" style="color:var(--pc)">${esc(nm(o))}, you&apos;re the judge</p>
+        <div class="judge" style="${pc(o)}">
+          <button class="btn" data-action="judge" data-v="n">Nailed it<small>+${st.n}</small></button>
+          <button class="btn" data-action="judge" data-v="c">Close<small>${st.c?'+'+st.c:'no points'}</small></button>
+          <button class="btn" data-action="judge" data-v="m" style="--pc:var(--b)">Missed<small>${st.loss?'-'+st.loss+', ':''}${shotTxt(st.sips)}</small></button>
+        </div>`:`
+        ${outcomeLine(g,k.res[g])}
+        <div class="row"><button class="btn solid" data-action="next">${k.i===0?`Switch: ${esc(nm(o))} guesses`:finalMode?'See the results':'See the debrief'}</button></div>`}
+    </div>`;
+}
+
+function vClue(){
+  const k=S.clue,[ci,ri]=parseK(k.c);
+  const v=val(ri),sp=shots(ri);
+  const head=vHud(k.stage==='summary'?null:k.order[k.i]);
+  if(k.stage==='dn'){const g=k.order[k.i];return `<main class="wrap">${head}<div class="center" style="min-height:50vh">
+    <div class="panel handoff overclock" style="--pc:var(--b)">
+      <span class="label">Hidden tile &middot; ${esc(S.board[ci].title)}</span><h1 class="disp">Double or nothing</h1>
+      <p style="color:var(--muted)"><b style="color:var(--text)">${esc(nm(g))}</b>, decide before you see the question. Nail it for <b style="color:var(--text)">+${v*2}</b>. Close gets you nothing. Miss it and you lose <b style="color:var(--text)">${v}</b> and take <b style="color:var(--text)">${shotTxt(sp*2)}</b>.</p>
+      <div class="row" style="justify-content:center">
+        <button class="btn solid" data-action="bet" data-v="double">Double or nothing</button>
+        <button class="btn ghost" data-action="bet" data-v="safe">Play it safe &middot; ${v}</button>
+      </div></div></div></main>`}
+  if(k.stage==='summary'){
+    return `<main class="wrap">${head}<div class="panel clue">
+      <div class="clue-head"><span class="disp" style="font-size:14px">Debrief</span><span class="label">${esc(S.board[ci].title)} &middot; ${v}${k.dn?' &middot; Double or nothing':''}</span></div>
+      ${k.sync==='sync'?`<p class="banner">In sync. You both nailed it. +100 each.</p>`:''}
+      ${k.sync==='lost'?`<p class="banner" style="--pc:var(--b)">Signal lost. You both missed. Clink glasses and take 1 more together.</p>`:''}
+      ${k.order.map(g=>outcomeLine(g,k.res[g])).join('')}
+      <div class="story">
+        <span class="label">Story unlock: answer out loud</span>
+        ${k.order.map(g=>{const o=1-g;return `<p style="${pc(o)}"><span style="color:var(--pc);font-weight:600">${esc(nm(o))}:</span> ${esc(followText(k.c,o))}</p>`}).join('')}
+      </div>
+      <div class="row"><button class="btn solid" data-action="back">Back to the grid</button></div>
+    </div></main>`;
+  }
+  const g=k.order[k.i],o=1-g;
+  return `<main class="wrap">${head}${vGuessStep(g,qText(k.c,o),S.answers[o][k.c],k,false,clueStakes(k,g))}</main>`;
+}
+
+const wagerMax=i=>Math.max(Math.floor(S.scores[i]/50)*50,1000);
+function vFinal(){
+  const f=S.final;
+  if(f.stage==='wager'){
+    return `<main class="wrap">${vHud(null)}<div class="panel clue" style="--pc:var(--b)">
+      <span class="label">Final transmission</span>
+      <h1 class="disp" style="font-size:clamp(20px,4vw,30px)">Set your wagers</h1>
+      <p style="color:var(--muted)">Each of you answers the secret question your partner wrote. Nail it to win your wager. Miss it and you lose the wager and take 2 shots.</p>
+      ${[0,1].map(i=>`<div class="field" style="${pc(i)}">
+        <label for="w${i}">${esc(nm(i))} wagers <b data-wout="${i}" style="color:var(--pc)">${f.wagers[i]}</b> of ${wagerMax(i)}</label>
+        <input type="range" id="w${i}" data-wager="${i}" min="0" max="${wagerMax(i)}" step="50" value="${f.wagers[i]}">
+      </div>`).join('')}
+      <div class="row"><button class="btn solid" data-action="lockwagers">Lock wagers</button></div>
+    </div></main>`;
+  }
+  if(f.stage==='summary'){
+    return `<main class="wrap">${vHud(null)}<div class="panel clue" style="--pc:var(--b)">
+      <span class="label">Final transmission results</span>
+      ${f.order.map(g=>outcomeLine(g,f.res[g])).join('')}
+      <div class="row"><button class="btn solid" data-action="toend">Show the final report</button></div></div></main>`;
+  }
+  const g=f.order[f.i],o=1-g;
+  return `<main class="wrap">${vHud(g)}${vGuessStep(g,S.custom[o].q,S.custom[o].a,f,true,finalStakes(f,g))}</main>`;
+}
+
+function vEnd(){
+  const w=S.scores[0]===S.scores[1]?null:(S.scores[0]>S.scores[1]?0:1);
+  return `<main class="wrap">${vHud(w)}
+    <section class="hero" style="${pc(w??0)}">
+      <span class="label">Game complete</span>
+      <h1 class="disp">${w===null?'Perfect tie. <span>Of course.</span>':`${esc(nm(w))} <span>knows you best</span>`}</h1>
+      <p>${w===null?'Same score, same wavelength. Toast to that.':`${esc(nm(1-w))}, you have homework. Your intel recap is below.`}</p>
+    </section>
+    <section class="stats">${[0,1].map(i=>{const s=S.stats[i],r=rate(i)??0;return `
+      <div class="panel" style="${pc(i)};display:flex;flex-direction:column;gap:10px">
+        <span class="pn label" style="color:var(--pc)">${esc(nm(i))}</span>
+        <span class="disp" style="font-size:28px">${S.scores[i]}</span>
+        <div class="meter" aria-hidden="true"><i style="width:${r}%"></i></div>
+        <span style="color:var(--muted);font-size:14px">Sync rate ${r}% &middot; ${s.n} nailed &middot; ${s.c} close &middot; ${s.m} missed &middot; ${shotTxt(S.sips[i])} taken</span>
+      </div>`}).join('')}</section>
+    <section class="stats">${[0,1].map(o=>{const items=S.learned.filter(l=>l.o===o);return `
+      <div class="panel" style="${pc(o)};display:flex;flex-direction:column;gap:12px">
+        <h2 class="label" style="color:var(--pc)">New intel on ${esc(nm(o))}</h2>
+        ${items.length?`<ul class="intel">${items.map(l=>`<li><span>${esc(l.q)}</span><b>${esc(l.a)}</b></li>`).join('')}</ul>`
+          :`<p style="color:var(--muted)">${esc(nm(1-o))} guessed everything about ${esc(nm(o))}. Nothing left to learn, apparently.</p>`}
+      </div>`}).join('')}</section>
+    <div class="row">
+      <button class="btn solid" data-action="again">${S.mode==='custom'?'Rematch: write a new board':'Rematch with new questions'}</button>
+      <button class="btn ghost" data-action="reset">Change mode or players</button>
+    </div>
+  </main>`;
+}
+
+function render(){
+  const v={setup:vSetup,handoff:vHandoff,intake:vIntake,board:vBoard,clue:vClue,final:vFinal,end:vEnd}[S.phase];
+  $app.innerHTML=v();
+  window.scrollTo({top:0});
+  const g=document.getElementById('guess');
+  if(g) g.focus({preventScroll:true});
+  else if(S.errors&&S.phase==='intake'){const e=$app.querySelector('.input.err');if(e){e.focus();e.scrollIntoView({block:'center'})}}
+}
+
+/* ---------- actions ---------- */
+function judgeApply(k,kind,g,st){
+  if(kind==='n'){S.scores[g]+=st.n;S.stats[g].n++}
+  else if(kind==='c'){S.scores[g]+=st.c;S.stats[g].c++}
+  else {S.scores[g]-=st.loss;S.sips[g]+=st.sips;S.stats[g].m++}
+  k.res[g]={kind,pts:kind==='n'?st.n:kind==='c'?st.c:st.loss,sips:st.sips,loss:kind==='m'?st.loss:0,dbl:st.dbl};
+  k.stage='result';
+}
+function syncSetup(){
+  [0,1].forEach(i=>{const el=document.getElementById('name'+i);if(el)S.names[i]=el.value.trim()});
+  document.querySelectorAll('[data-cat]').forEach(el=>{S.cats[+el.dataset.cat]=el.value.trim()});
+}
+const A={
+  mode(b){syncSetup();S.mode=b.dataset.v;render();$app.querySelector(`[data-action=mode][data-v=${S.mode}]`)?.focus()},
+  size(b){syncSetup();S.size=b.dataset.v;render();$app.querySelector(`[data-action=size][data-v=${S.size}]`)?.focus()},
+  start(){
+    syncSetup();
+    S.errors=[0,1].filter(i=>!S.names[i]).map(i=>'name'+i);
+    if(S.errors.length){render();return}
+    S.errors=null;
+    S.cats=S.cats.map((c,i)=>c||CAT_DEFAULTS[i]);
+    setupBoard();
+    S.handoff={to:0,next:'intake'};S.phase='handoff';render();
+  },
+  handoff(){S.errors=null;S.phase=S.handoff.next==='intake'?'intake':'board';render()},
+  idea(b){
+    const k=b.dataset.k,p=S.handoff.to,q=document.getElementById('cq'+k);
+    const taken=new Set([...document.querySelectorAll('[data-cq]')].map(e=>e.value));
+    const opts=IDEAS.map(t=>fill(t,p)).filter(t=>!taken.has(t));
+    q.value=opts[Math.floor(Math.random()*opts.length)]||'';
+    q.classList.remove('err');
+    document.getElementById('q'+k).focus();
+  },
+  seal(){
+    const p=S.handoff.to,err=[];
+    document.querySelectorAll('[data-cq]').forEach(el=>{const v=el.value.trim();S.cq[p][el.dataset.cq]=v;if(!v)err.push('cq'+el.dataset.cq)});
+    document.querySelectorAll('[data-key]').forEach(el=>{const v=el.value.trim();S.answers[p][el.dataset.key]=v;if(!v)err.push(el.dataset.key)});
+    S.custom[p]={q:document.getElementById('secq').value.trim(),a:document.getElementById('seca').value.trim()};
+    if(!S.custom[p].q)err.push('secq'); if(!S.custom[p].a)err.push('seca');
+    if(err.length){S.errors=err;render();return}
+    S.errors=null;
+    S.handoff=p===0?{to:1,next:'intake'}:{to:S.picker,next:'board'};
+    S.phase='handoff';render();
+  },
+  pick(b){
+    const c=b.dataset.k;if(S.used[c])return;
+    const dn=S.don.includes(c);
+    S.clue={c,dn,order:[S.picker,1-S.picker],i:0,stage:dn?'dn':'guess',bet:['safe','safe'],guess:['',''],res:[null,null]};
+    S.phase='clue';render();
+  },
+  bet(b){const k=S.clue;if(k.stage!=='dn')return;k.bet[k.order[k.i]]=b.dataset.v;k.stage='guess';render()},
+  reveal(){
+    const k=S.phase==='final'?S.final:S.clue;if(!k||k.stage!=='guess')return;
+    const g=k.order[k.i];
+    k.guess[g]=(document.getElementById('guess')?.value||'').trim();
+    k.stage='judge';render();
+  },
+  judge(b){
+    const kind=b.dataset.v,isFinal=S.phase==='final',k=isFinal?S.final:S.clue;
+    if(k.stage!=='judge')return;
+    const g=k.order[k.i],o=1-g;
+    if(isFinal){
+      judgeApply(k,kind,g,finalStakes(k,g));
+      if(kind!=='n')S.learned.push({o,q:S.custom[o].q,a:S.custom[o].a});
+    } else {
+      judgeApply(k,kind,g,clueStakes(k,g));
+      if(kind!=='n')S.learned.push({o,q:qText(k.c,o),a:S.answers[o][k.c]});
+    }
+    render();
+    const r=k.res[g];
+    if(kind==='m') shotFx([{name:nm(g),n:r.sips}],'Shot on you',r.dbl?'Double or nothing: busted':isFinal?'Final transmission missed':'Missed it');
+    else announce(`${kind==='n'?'Nailed it':'Close'}. ${nm(g)} ${r.pts?'+'+r.pts:'gets nothing'}.`);
+  },
+  next(){
+    const isFinal=S.phase==='final',k=isFinal?S.final:S.clue;
+    if(k.stage!=='result')return;
+    if(k.i===0){k.i=1;k.stage=!isFinal&&k.dn?'dn':'guess';render();return}
+    let lost=false;
+    if(!isFinal){
+      const [a,b]=k.order.map(g=>k.res[g].kind);
+      if(a==='n'&&b==='n'){k.sync='sync';S.scores[0]+=100;S.scores[1]+=100}
+      else if(a==='m'&&b==='m'){k.sync='lost';S.sips[0]++;S.sips[1]++;lost=true}
+    }
+    k.stage='summary';render();
+    if(lost) shotFx([{name:nm(0),n:1},{name:nm(1),n:1}],'Shots on both of you','Signal lost: you both missed');
+  },
+  back(){
+    if(!S.clue)return;
+    S.used[S.clue.c]=true;S.picker=1-S.picker;S.clue=null;
+    if(Object.keys(S.used).length>=TOTAL()){
+      const trailing=S.scores[0]<=S.scores[1]?0:1;
+      S.final={stage:'wager',wagers:[0,0],order:[trailing,1-trailing],i:0,guess:['',''],res:[null,null]};
+      S.phase='final';
+    } else S.phase='board';
+    render();
+  },
+  lockwagers(){S.final.stage='guess';render()},
+  toend(){S.phase='end';render()},
+  again(){const {names,mode,size,cats}=S;S=fresh(names,{mode,size,cats});setupBoard();S.handoff={to:0,next:'intake'};S.phase='handoff';render()},
+  reset(){const {names,mode,size,cats}=S;S=fresh(names,{mode,size,cats});render()}
+};
+
+$app.addEventListener('click',e=>{const b=e.target.closest('[data-action]');if(b&&!b.disabled&&A[b.dataset.action])A[b.dataset.action](b)});
+$app.addEventListener('keydown',e=>{
+  if(e.key!=='Enter')return;
+  if(e.isComposing||e.keyCode===229)return;
+  const t=e.target;
+  if(t.tagName!=='INPUT'||t.type==='range')return;
+  if(t.dataset.enter){e.preventDefault();A[t.dataset.enter]();return}
+  if(S.phase==='setup'){e.preventDefault();A.start();return}
+  if(S.phase==='intake'){
+    e.preventDefault();
+    const all=[...$app.querySelectorAll('input.input')],i=all.indexOf(t);
+    if(all[i+1])all[i+1].focus();else A.seal();
+  }
+});
+$app.addEventListener('input',e=>{
+  const t=e.target;
+  if(t.dataset.wager!==undefined){const i=+t.dataset.wager;S.final.wagers[i]=+t.value;$app.querySelector(`[data-wout="${i}"]`).textContent=t.value}
+  if(t.classList.contains('err')&&t.value.trim())t.classList.remove('err');
+});
+
+S=fresh();render();
+</script>
+</body>
+</html>
